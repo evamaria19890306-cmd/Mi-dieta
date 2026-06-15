@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mi Dieta</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --g:#2E7D32;--gl:#43A047;--gs:#E8F5E9;--gd:#1B5E20;
+  --r:#C62828;--rs:#FFEBEE;
+  --a:#E65100;--as:#FFF3E0;
+  --bg:#F7F8F6;--white:#fff;--text:#111;--muted:#777;--border:#E0E0E0;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* NAV */
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--white);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom);}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;border:none;background:none;cursor:pointer;font-family:'Inter',sans-serif;font-size:0.68rem;color:var(--muted);gap:3px;transition:color .15s;}
+.nav-btn.active{color:var(--g);}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* SCREENS */
+.screen{display:none;flex-direction:column;min-height:100vh;padding-bottom:80px;}
+.screen.active{display:flex;}
+
+/* HEADER */
+.topbar{padding:52px 20px 16px;background:var(--white);border-bottom:1px solid var(--border);}
+.topbar h1{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--g);}
+.topbar p{font-size:0.82rem;color:var(--muted);margin-top:2px;}
+
+/* HOME */
+.progress-card{margin:16px;background:var(--g);border-radius:20px;padding:22px 20px;color:white;position:relative;overflow:hidden;}
+.progress-card::after{content:'';position:absolute;right:-20px;top:-20px;width:120px;height:120px;background:rgba(255,255,255,0.07);border-radius:50%;}
+.progress-card .label{font-size:0.78rem;opacity:.75;text-transform:uppercase;letter-spacing:.5px;}
+.progress-card .weights{display:flex;align-items:baseline;gap:6px;margin:6px 0;}
+.progress-card .w-current{font-family:'Syne',sans-serif;font-size:2.8rem;font-weight:800;line-height:1;}
+.progress-card .w-unit{font-size:1rem;opacity:.8;}
+.progress-card .w-goal{font-size:0.9rem;opacity:.7;margin-left:8px;}
+.progress-bar-wrap{margin-top:14px;}
+.progress-bar-bg{background:rgba(255,255,255,0.2);border-radius:99px;height:8px;}
+.progress-bar-fill{background:white;border-radius:99px;height:8px;transition:width .6s ease;}
+.progress-bar-labels{display:flex;justify-content:space-between;margin-top:5px;font-size:0.72rem;opacity:.75;}
+.progress-card .lost{margin-top:12px;font-size:0.82rem;opacity:.85;}
+
+.section-title{font-size:0.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:18px 20px 8px;}
+
+.today-cals{margin:0 16px;background:var(--white);border-radius:14px;padding:16px;border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.today-cals .tc-left .big{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--g);}
+.today-cals .tc-left .sub{font-size:0.78rem;color:var(--muted);}
+.today-cals .tc-right{font-size:2rem;}
+
+.mini-meals{margin:10px 16px 0;display:flex;flex-direction:column;gap:8px;}
+.mini-meal{background:var(--white);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;border:1px solid var(--border);}
+.mini-meal .mm-emoji{font-size:1.5rem;min-width:32px;text-align:center;}
+.mini-meal .mm-info{flex:1;}
+.mini-meal .mm-name{font-size:0.88rem;font-weight:600;}
+.mini-meal .mm-time{font-size:0.74rem;color:var(--muted);}
+.mini-meal .mm-cals{font-weight:700;font-size:0.9rem;color:var(--g);}
+.mini-meal .mm-verdict{font-size:0.7rem;padding:2px 8px;border-radius:99px;font-weight:600;}
+.mini-meal .mm-verdict.bien{background:var(--gs);color:var(--g);}
+.mini-meal .mm-verdict.regular{background:var(--as);color:var(--a);}
+.mini-meal .mm-verdict.mal{background:var(--rs);color:var(--r);}
+
+.empty-state{text-align:center;padding:32px 20px;color:var(--muted);}
+.empty-state .es-icon{font-size:2.4rem;margin-bottom:10px;}
+.empty-state p{font-size:0.88rem;line-height:1.5;}
+
+/* WEIGHT LOG */
+.weight-entry-card{margin:16px;background:var(--white);border-radius:16px;padding:20px;border:1px solid var(--border);}
+.weight-entry-card h3{font-size:0.9rem;font-weight:700;margin-bottom:14px;}
+.input-row{display:flex;gap:10px;align-items:flex-end;}
+.input-group{flex:1;}
+.input-group label{font-size:0.76rem;color:var(--muted);font-weight:600;display:block;margin-bottom:5px;}
+.input-group input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'Inter',sans-serif;font-size:1rem;font-weight:600;outline:none;transition:border-color .15s;}
+.input-group input:focus{border-color:var(--g);}
+.save-btn{padding:12px 20px;background:var(--g);color:white;border:none;border-radius:10px;font-family:'Inter',sans-serif;font-size:0.9rem;font-weight:700;cursor:pointer;white-space:nowrap;}
+.save-btn:active{background:var(--gd);}
+
+.weight-chart{margin:0 16px;background:var(--white);border-radius:16px;padding:16px;border:1px solid var(--border);}
+.weight-chart h3{font-size:0.88rem;font-weight:700;margin-bottom:14px;color:var(--muted);}
+canvas{width:100%!important;}
+
+.weight-history{margin:10px 16px 0;display:flex;flex-direction:column;gap:6px;}
+.weight-row{background:var(--white);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);}
+.weight-row .wr-date{font-size:0.82rem;color:var(--muted);}
+.weight-row .wr-val{font-weight:800;font-size:1rem;color:var(--text);}
+.weight-row .wr-diff{font-size:0.78rem;font-weight:600;padding:2px 8px;border-radius:99px;}
+.weight-row .wr-diff.down{background:var(--gs);color:var(--g);}
+.weight-row .wr-diff.up{background:var(--rs);color:var(--r);}
+.weight-row .wr-diff.same{background:#F5F5F5;color:var(--muted);}
+
+/* FOOD ANALYZER */
+.analyzer-wrap{padding:16px;display:flex;flex-direction:column;gap:14px;}
+.upload-zone{border:2px dashed var(--border);border-radius:16px;padding:28px 20px;text-align:center;background:var(--white);cursor:pointer;transition:border-color .2s,background .2s;}
+.upload-zone:hover{border-color:var(--g);background:var(--gs);}
+.upload-zone input{display:none;}
+.upload-zone .uz-icon{font-size:2.4rem;margin-bottom:10px;}
+.upload-zone h2{font-size:0.95rem;font-weight:700;}
+.upload-zone p{font-size:0.78rem;color:var(--muted);margin-top:4px;}
+.cam-btn{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:10px 20px;background:var(--g);color:white;border:none;border-radius:99px;font-family:'Inter',sans-serif;font-size:0.88rem;font-weight:700;cursor:pointer;}
+
+.preview-wrap{position:relative;border-radius:14px;overflow:hidden;display:none;}
+.preview-wrap img{width:100%;max-height:260px;object-fit:cover;display:block;}
+.remove-btn{position:absolute;top:10px;right:10px;background:rgba(0,0,0,0.5);color:white;border:none;border-radius:50%;width:30px;height:30px;font-size:0.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+
+.analyze-btn{width:100%;padding:15px;background:var(--g);color:white;border:none;border-radius:13px;font-family:'Inter',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;display:none;}
+.analyze-btn:disabled{background:var(--border);cursor:not-allowed;}
+
+.loading{display:none;text-align:center;padding:24px 0;}
+.spinner{width:40px;height:40px;border:3px solid var(--gs);border-top-color:var(--g);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.result-card{display:none;background:var(--white);border-radius:16px;overflow:hidden;border:1px solid var(--border);}
+.rc-top{padding:16px 16px 12px;display:flex;gap:12px;align-items:flex-start;}
+.rc-top .rc-emoji{font-size:2rem;}
+.rc-top h3{font-size:1rem;font-weight:700;}
+.rc-top p{font-size:0.78rem;color:var(--muted);margin-top:2px;}
+.verdict-badge{margin:0 16px 12px;padding:9px 12px;border-radius:10px;font-size:0.84rem;font-weight:700;display:flex;align-items:center;gap:7px;}
+.verdict-badge.bien{background:var(--gs);color:var(--g);}
+.verdict-badge.regular{background:var(--as);color:var(--a);}
+.verdict-badge.mal{background:var(--rs);color:var(--r);}
+.cals-big{margin:0 16px 12px;display:flex;align-items:baseline;gap:5px;}
+.cals-big .cn{font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;color:var(--g);}
+.cals-big .cl{font-size:0.82rem;color:var(--muted);}
+.macros{margin:0 16px 12px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.macro{background:var(--bg);border-radius:9px;padding:9px 6px;text-align:center;}
+.macro .mv{font-weight:700;font-size:0.95rem;}
+.macro .ml{font-size:0.68rem;color:var(--muted);margin-top:2px;}
+.rc-divider{height:1px;background:var(--border);margin:0 16px;}
+.rc-analysis{padding:14px 16px;font-size:0.84rem;line-height:1.6;color:#333;}
+.tip-box{margin:0 16px 16px;padding:11px 13px;background:var(--gs);border-left:3px solid var(--g);border-radius:0 8px 8px 0;font-size:0.81rem;color:var(--gd);line-height:1.5;}
+.tip-box strong{display:block;margin-bottom:2px;}
+
+.save-meal-btn{width:100%;padding:14px;background:var(--gd);color:white;border:none;border-radius:12px;font-family:'Inter',sans-serif;font-size:0.95rem;font-weight:700;cursor:pointer;display:none;}
+.new-btn{width:100%;padding:13px;background:var(--white);color:var(--g);border:2px solid var(--g);border-radius:12px;font-family:'Inter',sans-serif;font-size:0.9rem;font-weight:700;cursor:pointer;display:none;}
+
+.error-msg{display:none;background:var(--rs);color:var(--r);padding:13px 15px;border-radius:12px;font-size:0.84rem;line-height:1.5;}
+
+/* HISTORY */
+.hist-day{margin:0 16px 4px;}
+.hist-day-label{font-size:0.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:14px 0 7px;}
+.hist-item{background:var(--white);border-radius:12px;padding:13px 14px;display:flex;gap:12px;align-items:center;margin-bottom:6px;border:1px solid var(--border);}
+.hist-item .hi-emoji{font-size:1.4rem;min-width:30px;text-align:center;}
+.hist-item .hi-body{flex:1;}
+.hist-item .hi-name{font-size:0.88rem;font-weight:600;}
+.hist-item .hi-meta{font-size:0.74rem;color:var(--muted);margin-top:2px;}
+.hist-item .hi-right{text-align:right;}
+.hist-item .hi-cals{font-weight:800;font-size:0.95rem;color:var(--g);}
+.hist-item .hi-v{font-size:0.7rem;padding:2px 7px;border-radius:99px;font-weight:600;margin-top:3px;display:inline-block;}
+.hist-item .hi-v.bien{background:var(--gs);color:var(--g);}
+.hist-item .hi-v.regular{background:var(--as);color:var(--a);}
+.hist-item .hi-v.mal{background:var(--rs);color:var(--r);}
+
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:#111;color:white;padding:10px 20px;border-radius:99px;font-size:0.85rem;font-weight:600;z-index:999;transition:transform .3s;pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* WATER */
+--b:#1565C0;--bs:#E3F2FD;
+.water-card{margin:10px 16px 0;background:var(--white);border-radius:16px;padding:18px;border:1px solid var(--border);}
+.water-card h3{font-size:0.82rem;font-weight:700;color:#1565C0;text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px;}
+.water-glasses{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;}
+.glass-btn{width:38px;height:38px;border-radius:10px;border:2px solid #BBDEFB;background:var(--white);font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.glass-btn.filled{background:#1565C0;border-color:#1565C0;}
+.water-info{display:flex;justify-content:space-between;align-items:center;}
+.water-info .wi-ml{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:#1565C0;}
+.water-info .wi-sub{font-size:0.74rem;color:var(--muted);}
+.water-info .wi-reset{font-size:0.78rem;color:var(--muted);background:none;border:none;cursor:pointer;text-decoration:underline;font-family:'Inter',sans-serif;}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="topbar"><h1>Mi Dieta</h1><p id="home-date">Hoy</p></div>
+  <div class="progress-card" id="progressCard">
+    <div class="label">Peso actual</div>
+    <div class="weights">
+      <div class="w-current" id="pc-current">127,8</div>
+      <div class="w-unit">kg</div>
+      <div class="w-goal" id="pc-goal">→ meta: 80 kg</div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="pc-bar" style="width:0%"></div></div>
+      <div class="progress-bar-labels"><span>127,8 kg</span><span>80 kg</span></div>
+    </div>
+    <div class="lost" id="pc-lost">Llevas 0 kg perdidos · ¡Empieza hoy!</div>
+  </div>
+
+  <div class="section-title">Calorías de hoy</div>
+  <div class="today-cals">
+    <div class="tc-left">
+      <div class="big" id="today-total">0</div>
+      <div class="sub">kcal registradas hoy</div>
+    </div>
+    <div class="tc-right">🍽️</div>
+  </div>
+
+  <div class="section-title">Agua de hoy</div>
+  <div class="water-card">
+    <h3>💧 Hidratación · meta: 8 vasos (2L)</h3>
+    <div class="water-glasses" id="waterGlasses"></div>
+    <div class="water-info">
+      <div>
+        <div class="wi-ml" id="waterMl">0 ml</div>
+        <div class="wi-sub">bebidos hoy</div>
+      </div>
+      <button class="wi-reset" onclick="resetWater()">Reiniciar</button>
+    </div>
+  </div>
+
+  <div class="section-title">Comidas de hoy</div>
+  <div class="mini-meals" id="todayMeals"></div>
+</div>
+
+<!-- FOOD ANALYZER -->
+<div class="screen" id="screen-food">
+  <div class="topbar"><h1>Analizar comida</h1><p>Foto → calorías y valoración</p></div>
+  <div class="analyzer-wrap">
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" accept="image/*" capture="environment">
+      <div class="uz-icon">📷</div>
+      <h2>Haz foto a tu plato</h2>
+      <p>La IA detecta qué hay y calcula las calorías</p>
+      <button class="cam-btn" onclick="document.getElementById('fileInput').click()">📸 Elegir foto</button>
+    </div>
+
+    <div style="text-align:center;color:#999;font-size:0.8rem;margin:-4px 0;">— o escribe lo que has comido —</div>
+
+    <div id="manualSection" style="background:white;border-radius:16px;padding:16px;border:1px solid #E0E0E0;">
+      <div style="font-size:0.82rem;font-weight:700;margin-bottom:10px;color:#111;">✍️ Escribir sin foto</div>
+      <textarea id="manualFood" placeholder="Ej: tortilla de 2 huevos con tomate, un yogur griego con miel..." style="width:100%;border:1.5px solid #E0E0E0;border-radius:10px;padding:12px;font-family:Inter,sans-serif;font-size:0.88rem;resize:none;outline:none;height:75px;color:#111;"></textarea>
+      <button onclick="analyzeText()" style="width:100%;margin-top:10px;padding:13px;background:#2E7D32;color:white;border:none;border-radius:12px;font-family:Inter,sans-serif;font-size:0.9rem;font-weight:700;cursor:pointer;">🔍 Analizar texto</button>
+    </div>
+
+    <div class="preview-wrap" id="previewWrap">
+      <img id="previewImg" src="" alt="Comida">
+      <button class="remove-btn" onclick="resetFood()">✕</button>
+    </div>
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">🔍 Analizar este plato</button>
+    <div class="error-msg" id="errorMsg"></div>
+    <div class="loading" id="loading"><div class="spinner"></div><p>Analizando…</p></div>
+    <div class="result-card" id="resultCard">
+      <div class="rc-top">
+        <div class="rc-emoji" id="rEmoji">🍽️</div>
+        <div><h3 id="rName">—</h3><p id="rDesc">—</p></div>
+      </div>
+      <div class="verdict-badge" id="rVerdict"></div>
+      <div class="cals-big"><div class="cn" id="rCals">—</div><div class="cl">kcal estimadas</div></div>
+      <div class="macros">
+        <div class="macro"><div class="mv" id="rProt">—</div><div class="ml">Proteína</div></div>
+        <div class="macro"><div class="mv" id="rCarbs">—</div><div class="ml">Carbohidratos</div></div>
+        <div class="macro"><div class="mv" id="rFat">—</div><div class="ml">Grasas</div></div>
+      </div>
+      <div class="rc-divider"></div>
+      <div class="rc-analysis" id="rAnalysis"></div>
+      <div class="tip-box"><strong>💡 Consejo</strong><span id="rTipText"></span></div>
+    </div>
+    <button class="save-meal-btn" id="saveMealBtn" onclick="saveMeal()">💾 Guardar en mi historial</button>
+    <button class="new-btn" id="newBtn" onclick="resetFood()">📷 Analizar otra comida</button>
+  </div>
+</div>
+
+<!-- WEIGHT -->
+<div class="screen" id="screen-weight">
+  <div class="topbar"><h1>Registro de peso</h1><p>Pésate cada semana, mismo día y hora</p></div>
+  <div class="weight-entry-card">
+    <h3>Añadir peso de hoy</h3>
+    <div class="input-row">
+      <div class="input-group"><label>Kilos</label><input type="number" id="weightInput" placeholder="ej. 126,5" step="0.1" min="40" max="300"></div>
+      <button class="save-btn" onclick="saveWeight()">Guardar</button>
+    </div>
+  </div>
+  <div class="weight-chart" id="weightChartWrap" style="display:none">
+    <h3>Evolución de tu peso</h3>
+    <canvas id="weightChart" height="160"></canvas>
+  </div>
+  <div class="section-title">Historial</div>
+  <div class="weight-history" id="weightHistory"></div>
+</div>
+
+<!-- HISTORY -->
+<div class="screen" id="screen-history">
+  <div class="topbar"><h1>Historial</h1><p>Todas tus comidas registradas</p></div>
+  <div id="historyContent" style="padding:8px 0 0;"></div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showScreen('home',this)">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Inicio
+  </button>
+  <button class="nav-btn" onclick="showScreen('food',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+    Analizar
+  </button>
+  <button class="nav-btn" onclick="showScreen('weight',this)">
+    <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Peso
+  </button>
+  <button class="nav-btn" onclick="showScreen('history',this)">
+    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    Historial
+  </button>
+</nav>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const INITIAL_WEIGHT = 127.8;
+const GOAL_WEIGHT = 80;
+
+function getData(key, def){ try{ return JSON.parse(localStorage.getItem(key)) ?? def; }catch{ return def; } }
+function setData(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+function getWeights(){ return getData('weights', []); }
+function getMeals(){ return getData('meals', []); }
+function saveWeights(w){ setData('weights', w); }
+function saveMeals(m){ setData('meals', m); }
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+function showScreen(id, btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='home') renderHome();
+  if(id==='weight') renderWeight();
+  if(id==='history') renderHistory();
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+
+// ── HOME ─────────────────────────────────────────────────────────────────────
+function renderHome(){
+  const today = todayStr();
+  document.getElementById('home-date').textContent = formatDate(today);
+
+  const weights = getWeights();
+  const currentW = weights.length ? weights[weights.length-1].kg : INITIAL_WEIGHT;
+  const lost = Math.max(0, INITIAL_WEIGHT - currentW);
+  const totalToLose = INITIAL_WEIGHT - GOAL_WEIGHT;
+  const pct = Math.min(100, (lost / totalToLose) * 100);
+
+  document.getElementById('pc-current').textContent = currentW.toFixed(1).replace('.',',');
+  document.getElementById('pc-bar').style.width = pct.toFixed(1)+'%';
+  document.getElementById('pc-lost').textContent = lost > 0
+    ? `Llevas ${lost.toFixed(1)} kg perdidos · ¡Sigue así!`
+    : 'Registra tu peso para ver tu progreso';
+
+  const meals = getMeals().filter(m => m.date === today);
+  const totalCals = meals.reduce((s,m)=>s+m.cals,0);
+  document.getElementById('today-total').textContent = totalCals;
+
+  const cont = document.getElementById('todayMeals');
+  if(!meals.length){
+    cont.innerHTML = `<div class="empty-state"><div class="es-icon">🍽️</div><p>Aún no has registrado comidas hoy.<br>Ve a <strong>Analizar</strong> para empezar.</p></div>`;
+  } else {
+    cont.innerHTML = meals.slice().reverse().map(m=>`
+      <div class="mini-meal">
+        <div class="mm-emoji">${m.emoji}</div>
+        <div class="mm-info">
+          <div class="mm-name">${m.nombre}</div>
+          <div class="mm-time">${m.time}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="mm-cals">${m.cals} kcal</div>
+          <span class="mm-verdict ${m.veredicto}">${m.veredicto}</span>
+        </div>
+      </div>`).join('');
+  }
+  renderWater();
+}
+
+// ── FOOD ─────────────────────────────────────────────────────────────────────
+let imageBase64 = null;
+let lastResult = null;
+
+document.getElementById('fileInput').addEventListener('change', e=>{
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    const res = ev.target.result;
+    // Compress and convert to JPEG via canvas
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX = 1200;
+      let w = img.width, h = img.height;
+      if(w > MAX){ h = Math.round(h*MAX/w); w = MAX; }
+      if(h > MAX){ w = Math.round(w*MAX/h); h = MAX; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const jpeg = canvas.toDataURL('image/jpeg', 0.85);
+      imageBase64 = jpeg.split(',')[1];
+      document.getElementById('previewImg').src = jpeg;
+      document.getElementById('uploadZone').style.display = 'none';
+      document.getElementById('previewWrap').style.display = 'block';
+      document.getElementById('analyzeBtn').style.display = 'block';
+      document.getElementById('errorMsg').style.display = 'none';
+    };
+    img.src = res;
+  };
+  reader.readAsDataURL(file);
+});
+
+async function analyze(){
+  if(!imageBase64) return;
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('saveMealBtn').style.display = 'none';
+  document.getElementById('newBtn').style.display = 'none';
+  document.getElementById('errorMsg').style.display = 'none';
+
+  const prompt = `Eres nutricionista. Analiza la imagen de comida y responde SOLO con JSON válido sin texto extra ni backticks.
+Estructura exacta:
+{
+  "nombre": "nombre del plato",
+  "descripcion": "descripción breve de lo que ves",
+  "emoji": "emoji representativo",
+  "calorias": número entero de kcal,
+  "proteinas": "Xg",
+  "carbohidratos": "Xg",
+  "grasas": "Xg",
+  "veredicto": "bien" o "regular" o "mal",
+  "veredicto_texto": "frase corta del veredicto",
+  "analisis": "2-3 frases valorando si es bueno para alguien de 127kg que quiere llegar a 80kg con dieta proteica sin ultraprocesados ni azúcar",
+  "consejo": "consejo práctico concreto para mejorar este plato"
+}
+Si no hay comida visible pon calorias:0 y explícalo en analisis.`;
+
+  try{
+    const res = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-6", max_tokens:1000,
+        messages:[{role:"user",content:[
+          {type:"image",source:{type:"base64",media_type:"image/jpeg",data:imageBase64}},
+          {type:"text",text:prompt}
+        ]}]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(i=>i.text||'').join('');
+    const clean = text.replace(/```json|```/g,'').trim();
+    const r = JSON.parse(clean);
+    lastResult = r;
+    showFoodResult(r);
+  }catch(err){
+    document.getElementById('errorMsg').textContent = '❌ No se pudo analizar. Prueba con foto más clara y bien iluminada.';
+    document.getElementById('errorMsg').style.display = 'block';
+  }finally{
+    document.getElementById('loading').style.display = 'none';
+    btn.disabled = false;
+  }
+}
+
+function showFoodResult(r){
+  document.getElementById('rEmoji').textContent = r.emoji||'🍽️';
+  document.getElementById('rName').textContent = r.nombre||'Comida';
+  document.getElementById('rDesc').textContent = r.descripcion||'';
+  document.getElementById('rCals').textContent = r.calorias||'—';
+  document.getElementById('rProt').textContent = r.proteinas||'—';
+  document.getElementById('rCarbs').textContent = r.carbohidratos||'—';
+  document.getElementById('rFat').textContent = r.grasas||'—';
+  document.getElementById('rAnalysis').textContent = r.analisis||'';
+  document.getElementById('rTipText').textContent = r.consejo||'';
+  const vb = document.getElementById('rVerdict');
+  vb.className = 'verdict-badge '+(r.veredicto||'regular');
+  const icons={bien:'✅',regular:'⚠️',mal:'❌'};
+  vb.textContent = (icons[r.veredicto]||'⚠️')+' '+(r.veredicto_texto||'');
+  document.getElementById('resultCard').style.display = 'block';
+  document.getElementById('analyzeBtn').style.display = 'none';
+  document.getElementById('saveMealBtn').style.display = r.calorias>0 ? 'block' : 'none';
+  document.getElementById('newBtn').style.display = 'block';
+}
+
+function saveMeal(){
+  if(!lastResult) return;
+  const meals = getMeals();
+  const now = new Date();
+  meals.push({
+    id: Date.now(),
+    date: todayStr(),
+    time: now.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),
+    emoji: lastResult.emoji||'🍽️',
+    nombre: lastResult.nombre,
+    cals: lastResult.calorias,
+    veredicto: lastResult.veredicto,
+    prot: lastResult.proteinas,
+    carbs: lastResult.carbohidratos,
+    fat: lastResult.grasas,
+    analisis: lastResult.analisis,
+    consejo: lastResult.consejo
+  });
+  saveMeals(meals);
+  document.getElementById('saveMealBtn').style.display = 'none';
+  toast('✅ Comida guardada');
+}
+
+async function analyzeText(){
+  const text = document.getElementById('manualFood').value.trim();
+  if(!text){ toast('✍️ Escribe lo que has comido'); return; }
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('saveMealBtn').style.display = 'none';
+  document.getElementById('newBtn').style.display = 'none';
+  document.getElementById('errorMsg').style.display = 'none';
+  document.getElementById('manualSection').style.display = 'none';
+  document.getElementById('uploadZone').style.display = 'none';
+
+  const prompt = `Eres nutricionista. El usuario ha comido: "${text}". Responde SOLO con JSON válido sin texto extra ni backticks.
+Estructura exacta:
+{
+  "nombre": "nombre del plato o comida",
+  "descripcion": "descripción breve",
+  "emoji": "emoji representativo",
+  "calorias": número entero de kcal totales,
+  "proteinas": "Xg",
+  "carbohidratos": "Xg",
+  "grasas": "Xg",
+  "veredicto": "bien" o "regular" o "mal",
+  "veredicto_texto": "frase corta del veredicto",
+  "analisis": "2-3 frases valorando si es bueno para alguien de 127kg que quiere llegar a 80kg con dieta proteica sin ultraprocesados ni azúcar",
+  "consejo": "consejo práctico concreto para mejorar esta comida"
+}`;
+
+  try{
+    const res = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-6", max_tokens:1000,
+        messages:[{role:"user",content:prompt}]
+      })
+    });
+    const data = await res.json();
+    const txt = data.content.map(i=>i.text||'').join('');
+    const clean = txt.replace(/```json|```/g,'').trim();
+    const r = JSON.parse(clean);
+    lastResult = r;
+    showFoodResult(r);
+  }catch(err){
+    document.getElementById('errorMsg').textContent = '❌ No se pudo analizar. Intenta describir mejor la comida.';
+    document.getElementById('errorMsg').style.display = 'block';
+    document.getElementById('manualSection').style.display = 'block';
+    document.getElementById('uploadZone').style.display = 'block';
+  }finally{
+    document.getElementById('loading').style.display = 'none';
+  }
+}
+
+function resetFood(){
+  imageBase64 = null; lastResult = null;
+  document.getElementById('fileInput').value = '';
+  document.getElementById('previewImg').src = '';
+  document.getElementById('previewWrap').style.display = 'none';
+  document.getElementById('analyzeBtn').style.display = 'none';
+  document.getElementById('uploadZone').style.display = 'block';
+  document.getElementById('manualSection').style.display = 'block';
+  document.getElementById('manualFood').value = '';
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('saveMealBtn').style.display = 'none';
+  document.getElementById('newBtn').style.display = 'none';
+  document.getElementById('errorMsg').style.display = 'none';
+}
+
+// ── WEIGHT ───────────────────────────────────────────────────────────────────
+function saveWeight(){
+  const val = parseFloat(document.getElementById('weightInput').value.replace(',','.'));
+  if(isNaN(val)||val<40||val>300){ toast('⚠️ Introduce un peso válido'); return; }
+  const weights = getWeights();
+  weights.push({ date: todayStr(), kg: val });
+  saveWeights(weights);
+  document.getElementById('weightInput').value = '';
+  toast('✅ Peso guardado');
+  renderWeight();
+  renderHome();
+}
+
+function renderWeight(){
+  const weights = getWeights();
+  const histEl = document.getElementById('weightHistory');
+  const chartWrap = document.getElementById('weightChartWrap');
+
+  if(!weights.length){
+    histEl.innerHTML = `<div class="empty-state"><div class="es-icon">⚖️</div><p>Aún no has registrado ningún peso.<br>Empieza hoy con tu peso inicial.</p></div>`;
+    chartWrap.style.display = 'none';
+    return;
+  }
+
+  // Chart
+  chartWrap.style.display = 'block';
+  drawWeightChart(weights);
+
+  // History list
+  const sorted = weights.slice().reverse();
+  histEl.innerHTML = sorted.map((w,i)=>{
+    const prev = sorted[i+1];
+    let diffHtml = '';
+    if(prev){
+      const d = w.kg - prev.kg;
+      const cls = d<0?'down':d>0?'up':'same';
+      const sign = d<0?'▼ ':d>0?'▲ +':'';
+      diffHtml = `<span class="wr-diff ${cls}">${sign}${Math.abs(d).toFixed(1)} kg</span>`;
+    }
+    return `<div class="weight-row">
+      <div class="wr-date">${formatDate(w.date)}</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        ${diffHtml}
+        <div class="wr-val">${w.kg.toFixed(1).replace('.',',')} kg</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function drawWeightChart(weights){
+  const canvas = document.getElementById('weightChart');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio||1;
+  const W = canvas.parentElement.clientWidth - 32;
+  const H = 160;
+  canvas.width = W*dpr; canvas.height = H*dpr;
+  canvas.style.width = W+'px'; canvas.style.height = H+'px';
+  ctx.scale(dpr,dpr);
+
+  const vals = weights.map(w=>w.kg);
+  const minV = Math.min(...vals, GOAL_WEIGHT) - 2;
+  const maxV = Math.max(...vals) + 2;
+  const pad = {t:10,r:10,b:30,l:40};
+  const cw = W-pad.l-pad.r, ch = H-pad.t-pad.b;
+
+  const xOf = i => pad.l + (i/(weights.length-1||1))*cw;
+  const yOf = v => pad.t + (1-(v-minV)/(maxV-minV))*ch;
+
+  // Goal line
+  ctx.strokeStyle='#c8e6c9'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+  const gy = yOf(GOAL_WEIGHT);
+  ctx.beginPath(); ctx.moveTo(pad.l,gy); ctx.lineTo(pad.l+cw,gy); ctx.stroke();
+  ctx.fillStyle='#81c784'; ctx.font='10px Inter'; ctx.fillText('Meta 80kg',pad.l+4,gy-4);
+  ctx.setLineDash([]);
+
+  // Line
+  if(weights.length>1){
+    ctx.strokeStyle='#2E7D32'; ctx.lineWidth=2.5;
+    ctx.beginPath();
+    weights.forEach((w,i)=>{ i===0?ctx.moveTo(xOf(i),yOf(w.kg)):ctx.lineTo(xOf(i),yOf(w.kg)); });
+    ctx.stroke();
+  }
+
+  // Points + labels
+  weights.forEach((w,i)=>{
+    const x=xOf(i), y=yOf(w.kg);
+    ctx.fillStyle='#2E7D32'; ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='white'; ctx.beginPath(); ctx.arc(x,y,2,0,Math.PI*2); ctx.fill();
+    if(i===0||i===weights.length-1||weights.length<=5){
+      ctx.fillStyle='#2E7D32'; ctx.font='bold 10px Inter';
+      ctx.fillText(w.kg.toFixed(1),x-14,y-8);
+    }
+  });
+
+  // X labels
+  ctx.fillStyle='#999'; ctx.font='9px Inter';
+  const step = Math.max(1,Math.floor(weights.length/4));
+  weights.forEach((w,i)=>{ if(i%step===0||i===weights.length-1) ctx.fillText(shortDate(w.date),xOf(i)-12,H-8); });
+}
+
+// ── HISTORY ──────────────────────────────────────────────────────────────────
+function renderHistory(){
+  const meals = getMeals();
+  const el = document.getElementById('historyContent');
+  if(!meals.length){
+    el.innerHTML = `<div class="empty-state"><div class="es-icon">📋</div><p>Aún no tienes comidas guardadas.<br>Ve a <strong>Analizar</strong> para empezar.</p></div>`;
+    return;
+  }
+  // Group by date
+  const byDate = {};
+  meals.forEach(m=>{ if(!byDate[m.date]) byDate[m.date]=[]; byDate[m.date].push(m); });
+  const dates = Object.keys(byDate).sort().reverse();
+  el.innerHTML = dates.map(d=>{
+    const dayMeals = byDate[d].slice().reverse();
+    const totalCals = dayMeals.reduce((s,m)=>s+m.cals,0);
+    return `<div class="hist-day">
+      <div class="hist-day-label">${formatDate(d)} · ${totalCals} kcal totales</div>
+      ${dayMeals.map(m=>`
+        <div class="hist-item">
+          <div class="hi-emoji">${m.emoji}</div>
+          <div class="hi-body">
+            <div class="hi-name">${m.nombre}</div>
+            <div class="hi-meta">${m.time} · P: ${m.prot} C: ${m.carbs} G: ${m.fat}</div>
+          </div>
+          <div class="hi-right">
+            <div class="hi-cals">${m.cals} kcal</div>
+            <span class="hi-v ${m.veredicto}">${m.veredicto}</span>
+          </div>
+        </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+// ── UTILS ────────────────────────────────────────────────────────────────────
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function formatDate(s){ const [y,m,d]=s.split('-'); const months=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']; return `${parseInt(d)} ${months[parseInt(m)-1]} ${y}`; }
+function shortDate(s){ const [,m,d]=s.split('-'); return `${parseInt(d)}/${parseInt(m)}`; }
+
+// ── WATER ────────────────────────────────────────────────────────────────────
+function getWater(){ return getData('water_'+todayStr(), 0); }
+function setWater(v){ setData('water_'+todayStr(), v); }
+
+function renderWater(){
+  const glasses = getWater();
+  const cont = document.getElementById('waterGlasses');
+  if(!cont) return;
+  cont.innerHTML = Array.from({length:8},(_,i)=>`
+    <button class="glass-btn ${i<glasses?'filled':''}" onclick="toggleGlass(${i+1})">
+      ${i<glasses?'💧':'🫙'}
+    </button>`).join('');
+  document.getElementById('waterMl').textContent = (glasses*250)+' ml';
+}
+
+function toggleGlass(n){
+  const cur = getWater();
+  setWater(cur >= n ? n-1 : n);
+  renderWater();
+}
+
+function resetWater(){ setWater(0); renderWater(); toast('💧 Agua reiniciada'); }
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+renderHome();
+</script>
+</body>
+</html>
